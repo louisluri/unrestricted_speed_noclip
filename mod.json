@@ -1,0 +1,22 @@
+{
+	"geode": "6.1.0",
+	"gd": {
+		"win": "2.2091",
+		"android": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091"
+	},
+	"id": "louiegmd.unrestricted_speed_noclip",
+	"name": "Unrestricted Speed + Noclip",
+	"version": "v1.0.0",
+	"developer": "louiegmd",
+	"description": "Unlocks the speed and noclip buttons in the pause menu of non editor levels.",
+	"tags": ["gameplay", "utility", "enhancement"],
+	"license": "MIT",
+	"dependencies": {
+		"geode.node-ids": ">=v1.23.3"
+	},
+	"links": {
+		"source": "https://github.com/louisluri/unrestricted_speed_noclip"
+	}
+}
