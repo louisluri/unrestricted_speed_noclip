@@ -6,11 +6,48 @@ using namespace geode::prelude;
 
 class $modify(MyPlayLayer, PlayLayer) {
 
-	bool init(GJGameLevel* level, bool dontCreateObjects) {
+	bool usedCheats() {
+		// m_unk3769 || m_unk376a || m_ignoreDamage || m_unk3380 != 1.0
+		return m_ignoreDamageInAttempt || m_speedhackInAttempt || m_ignoreDamage || m_speedhack != 1.f;
+	}
+
+	bool init(GJGameLevel *level, bool dontCreateObjects) {
 		if (level->m_levelType != GJLevelType::Editor) {
+			// in non editor levels, they init with m_ignoreDamage off regardless of this flag
+			// set it false to make our button accurate
 			GameManager::get()->setGameVariable("0173", false);
 		}
-		return PlayLayer::init(level, dontCreateObjects);
+
+		if (!PlayLayer::init(level, dontCreateObjects)) {return false;}
+
+		if (level->m_levelType != GJLevelType::Editor && !GameManager::get()->getGameVariable("0174")) {
+			// create testmode label so it can update even in non editor levels
+			// similar to the creation in decompiled code
+			this->m_statusLabel = CCLabelBMFont::create("Progress Blocked", "bigFont.fnt");
+			this->m_statusLabel->setOpacity(50);
+			this->m_statusLabel->setScale(0.4f);
+			this->m_statusLabel->setAnchorPoint({0.f, 1.f});
+			this->m_statusLabel->setPosition({5.f, CCDirector::get()->getScreenTop() - 4.f});
+			this->m_statusLabel->setVisible(false);
+			this->m_statusLabel->setID("testmode-label");
+			this->addChild(this->m_statusLabel, 1000);
+		}
+
+		return true;
+	}
+
+	void destroyPlayer(PlayerObject* player, GameObject* object) {
+		bool wasTestMode = this->m_isTestMode;
+        this->m_isTestMode = wasTestMode || usedCheats();
+        PlayLayer::destroyPlayer(player, object);
+        this->m_isTestMode = wasTestMode;
+	}
+
+	void levelComplete() {
+		bool wasTestMode = this->m_isTestMode;
+		this->m_isTestMode = wasTestMode || usedCheats();
+        PlayLayer::levelComplete();
+        this->m_isTestMode = wasTestMode;
 	}
 };
 
@@ -36,9 +73,15 @@ class $modify(MyPauseLayer, PauseLayer) {
 				PauseLayer::onSideButtonPressed(sender);
 			});
 
-		noclipButton->setID("ignore-damage-button"_spr);
+		noclipButton->setID("ignore-damage-button");
 		noclipButton->setTag(6);
-		leftMenu->addChild(noclipButton);
+
+		if (auto dtButton = leftMenu->getChildByID("death-tracker-button")) {
+			leftMenu->insertAfter(noclipButton, dtButton);
+		}
+		else {
+			leftMenu->addChild(noclipButton);
+		}
         leftMenu->updateLayout();
 
 		auto rightMenu = getChildByIDRecursive("right-button-menu");
@@ -51,7 +94,7 @@ class $modify(MyPauseLayer, PauseLayer) {
 				PauseLayer::onSideButtonPressed(sender);
 			});
 			
-		speedButton->setID("speed-modifier-button"_spr);
+		speedButton->setID("speed-modifier-button");
 		speedButton->setTag(8);
 		rightMenu->addChild(speedButton);
         rightMenu->updateLayout();
